@@ -4,6 +4,18 @@
 	Ver no arquivo COMANDOS.txt as instruções para compilação e execução
 */
 
+/*
+	Feito por : 
+
+	Gabriel Fernando Pereira Anselmo, RA: 1990581
+
+	Miguel da Silva Andrade, RA: 1999118
+	Nadine Schimidt, RA: 1999412
+	Rafael Rodrigues Magdaleno, RA: 2000649
+	Thiago Siqueira Catharino, RA: 2002273
+
+*/
+
 #include "stdbool.h"
 #include "stddef.h"
 #include "stdint.h"

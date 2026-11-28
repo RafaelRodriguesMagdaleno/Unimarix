@@ -2,7 +2,7 @@
 
 Estudo de desenvolvimento de sistemas operacionais em **Assembly x86**, começando pelo setor de boot em modo real (16 bits), passando para o modo protegido (32 bits) e chegando a um kernel mínimo escrito em **C**. Projeto acadêmico do curso de Ciência da Computação (UNIMAR), desenvolvido no Ubuntu Linux com NASM, GCC e QEMU. As mesmas ferramentas existem para Windows, e o código é o mesmo nos dois.
 
-> **Estado atual:** fase inicial. O projeto ainda não é um sistema operacional: hoje ele tem uma sequência de *boot sectors* de 512 bytes que a BIOS carrega e executa, mais as primeiras rotinas reutilizáveis (impressão de texto, impressão de números em hexadecimal e leitura de setores do disco). Na etapa 008, o boot sector já sai do modo real e entra no modo protegido de 32 bits. Na etapa 009, ele carrega do disco um kernel escrito em C (pasta `Kernel`) e passa o controle para ele. Cada pasta `Boot_00X` é uma etapa do estudo.
+> **Estado atual:** fase inicial. O projeto ainda não é um sistema operacional: hoje ele tem uma sequência de *boot sectors* de 512 bytes que a BIOS carrega e executa, mais as primeiras rotinas reutilizáveis (impressão de texto, impressão de números em hexadecimal e leitura de setores do disco). Na etapa 008, o boot sector já sai do modo real e entra no modo protegido de 32 bits. Na etapa 009, ele carrega do disco um kernel escrito em C (pasta `Kernel`) e passa o controle para ele. Em cima desse kernel foram implementadas as funções de desenho na tela pedidas no trabalho da disciplina de Sistemas Operacionais (texto em posição, texto centralizado, borda, retângulo e triângulo). Cada pasta `Boot_00X` é uma etapa do estudo.
 
 ---
 
@@ -20,6 +20,7 @@ Estudo de desenvolvimento de sistemas operacionais em **Assembly x86**, começan
 - [Lendo setores do disco (etapa 007)](#lendo-setores-do-disco-etapa-007)
 - [Modo protegido de 32 bits (etapa 008)](#modo-protegido-de-32-bits-etapa-008)
 - [Carregando um kernel em C (etapa 009)](#carregando-um-kernel-em-c-etapa-009)
+- [Trabalho: funções de desenho na tela](#trabalho-funções-de-desenho-na-tela)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Licença](#licença)
 
@@ -36,7 +37,7 @@ Estudo de desenvolvimento de sistemas operacionais em **Assembly x86**, começan
 | 005 | `Boot_005/boot005.asm` | Primeiras "funções": inclui as rotinas `imprime` e `imprime_hexa` com `%include`, escreve três mensagens com `call imprime`, uma por linha (`call imprime_quebra`), e mostra o valor `0xCAFE` com `call imprime_hexa`. | Concluída |
 | 007 | `Boot_007/boot007.asm` | Leitura de disco: guarda a unidade de boot que a BIOS entrega em `DL`, usa a rotina `lerDisco` para carregar os setores 2 e 3 dessa unidade no endereço `0x9000` e imprime, em hexadecimal, a primeira word de cada setor. Os dois setores são gravados no próprio `.asm`, logo depois da assinatura. Na tela aparecem **`0xDADA`** e **`0xFACE`**, em linhas separadas. | Concluída |
 | 008 | `Boot_008/boot8.asm` | Passagem para o modo protegido (32 bits): imprime uma mensagem ainda em modo real com `imprime` (BIOS), chama `mudar_para_modo_protegido` e, já em 32 bits, imprime uma segunda mensagem com `imprime_mp`, escrevendo direto na memória de vídeo. Na tela aparece `mensagem em modo real (16b)` abaixo de `Booting from Hard Disk...` e `mensagem em modo protegido (32b)` no canto superior esquerdo, por cima do texto da BIOS. | Concluída |
-| 009 | `Boot_009/boot009.asm` + `Kernel/` | Carrega o kernel: guarda a unidade de boot, lê 17 setores do disco para o endereço `0x1000` com `lerDisco`, entra no modo protegido e faz `call 0x1000`. O kernel, escrito em C, limpa a tela e escreve direto na memória de vídeo. Na tela aparecem **`Oi teste`** e **`Em vermelho agora`** (em vermelho) na primeira linha e um **`X`** vermelho sobre fundo cinza no meio da tela. | Concluída |
+| 009 | `Boot_009/boot009.asm` + `Kernel/` | Carrega o kernel: guarda a unidade de boot, lê 17 setores do disco para o endereço `0x1000` com `lerDisco`, entra no modo protegido e faz `call 0x1000`. O kernel, escrito em C, limpa a tela e escreve direto na memória de vídeo. Hoje o `main` do kernel desenha a tela de teste do trabalho de Sistemas Operacionais (ver [Trabalho: funções de desenho na tela](#trabalho-funções-de-desenho-na-tela)). | Concluída |
 
 Não há pasta `Boot_006` no repositório: a numeração passa da etapa 005 direto para a 007.
 
@@ -63,7 +64,7 @@ Unimarix/
 ├── Gdt32_Asm/
 │   └── gdt32.asm           # tabela de segmentos (GDT)
 ├── Kernel/
-│   ├── kernel.c            # kernel em C com o "protodriver" de vídeo
+│   ├── kernel.c            # kernel em C com o "protodriver" de vídeo e as funções do trabalho
 │   ├── kernel_entrada.asm  # ponto de entrada: chama main()
 │   ├── stdbool.h           # bool, true, false
 │   ├── stddef.h            # size_t, NULL
@@ -484,9 +485,78 @@ Cada `uint16_t` é uma posição da tela: o byte baixo é o caractere e o byte a
 | `terminal_setcolor(cor)` | Troca a cor usada daqui em diante |
 | `terminal_putentryat(c, cor, x, y)` | Escreve um caractere numa posição específica |
 | `terminal_putchar(c)` | Escreve um caractere na posição atual e avança uma coluna (e uma linha, ao chegar na coluna 80) |
-| `terminal_writestring(str)` | Escreve uma string terminada em `0` a partir da posição atual |
+| `terminal_writestring(str)` | Escreve uma string terminada em `0` a partir da posição atual. Um `\n` volta para a coluna 0 e desce uma linha (suporte acrescentado no trabalho) |
 
-O `main` limpa a tela, escreve `Oi teste`, troca a cor para vermelho, escreve `Em vermelho agora` logo em seguida (não há tratamento de `\n`, então fica na mesma linha) e coloca um `X` vermelho sobre cinza na coluna 40, linha 12. A mensagem de 32 bits do boot sector chega a ser escrita, mas some quando o kernel limpa a tela.
+O código original do `main`, do professor, limpa a tela, escreve `Oi teste`, troca a cor para vermelho, escreve `Em vermelho agora` logo em seguida e coloca um `X` vermelho sobre cinza na coluna 40, linha 12. Depois disso vêm as chamadas de teste do trabalho, descritas na próxima seção. A mensagem de 32 bits do boot sector chega a ser escrita, mas some quando o kernel limpa a tela.
+
+## Trabalho: funções de desenho na tela
+
+Trabalho da disciplina de Sistemas Operacionais: acrescentar ao `Kernel/kernel.c` funções para escrever e desenhar na tela em modo texto. Todas usam a `terminal_putentryat`, que grava um caractere com uma cor numa posição (x, y) da memória de vídeo. As funções ficam na área do arquivo marcada pelo professor com `INCLUA NESTE PONTO AS FUNÇÕES IMPLEMENTADAS NO SEU TRABALHO`, e as chamadas de teste ficam no `main`, depois de `INCLUA AQUI AS CHAMADAS PARA TESTE DAS FUNÇÕES IMPLEMENTADAS NO SEU TRABALHO`.
+
+### As funções
+
+| # | Função | O que faz | Como funciona |
+|---|--------|-----------|---------------|
+| 1 | `terminal_writestring(data)` | Função que já existia, agora com quebra de linha: cada `\n` da string leva o cursor para a coluna 0 da linha de baixo | Percorre a string até o `'\0'`. No `\n`, zera `terminal_column` e soma 1 em `terminal_row` (se passar da linha 24, volta para a 0). Os outros caracteres vão para o `terminal_putchar`. A função foi movida para a área do trabalho, porque o C não aceita duas funções com o mesmo nome |
+| 2 | `terminal_writestring_location(x, y, text, color)` | Escreve `text` a partir da coluna `x` da linha `y`, na cor `color` | Desenha cada caractere `i` da string em (`x + i`, `y`). Não usa nem altera o cursor ou a cor padrão do terminal |
+| 3 | `terminal_writestring_centered(y, text, color)` | Escreve `text` centralizado na linha `y`, na cor `color` | Calcula a coluna inicial com `(80 - strlen(text)) / 2` e chama a função 2. Em textos com número ímpar de letras, a coluna que sobra fica à direita |
+| 4 | `terminal_write_border(character)` | Desenha uma borda em volta da tela com `character` | Preenche as linhas 0 e 24 (x de 0 a 79) e as colunas 0 e 79 (y de 0 a 24), na cor atual do terminal (`terminal_color`), já que a função não recebe cor |
+| 5 | `terminal_write_rectangle(x, y, width, height, character, color)` | Desenha um retângulo preenchido, com o canto superior esquerdo em (`x`, `y`) | Dois laços: o externo percorre as `height` linhas e o interno as `width` colunas, desenhando em (`x + coluna`, `y + linha`) |
+| 6 | `terminal_write_right_triangle(x, y, height, character, color)` | Desenha um triângulo retângulo preenchido, com a ponta de cima em (`x`, `y`) e o ângulo reto embaixo à esquerda | Igual ao retângulo, mas o laço interno vai de 0 até a linha atual (`coluna <= linha`): a linha `i` do triângulo tem `i + 1` caracteres |
+
+### A tela de teste
+
+O `main` chama cada função pelo menos uma vez. Os testes foram posicionados para nenhum cobrir o outro, e a borda é desenhada por último, para ficar por cima de tudo:
+
+| Ordem | Chamada | Onde aparece |
+|-------|---------|--------------|
+| 1 | `terminal_writestring("\n Linha 1\n Linha 2\n\n Linha 4 ...")`, em branco no preto | Linhas 1, 2 e 4, a partir da coluna 1 (o espaço depois de cada `\n` ocupa a coluna 0, que é da borda) |
+| 2 | `terminal_writestring_location(30, 2, ...)` e `(10, 20, ...)` | Linha 2 a partir da coluna 30 (azul no cinza claro) e linha 20 a partir da coluna 10 (verde no preto) |
+| 3 | `terminal_writestring_centered(7, ...)` e `(9, "Centro", ...)` | Linha 7, colunas 28 a 50 (branco no azul), e linha 9, colunas 37 a 42 (preto no amarelo) |
+| 5 | `terminal_write_rectangle(60, 2, 10, 5, '#', ...)` | Colunas 60 a 69, linhas 2 a 6, em azul no cinza claro. É o mesmo tamanho, caractere e cor do exemplo do enunciado, em (5, 2), mas numa posição livre: em (5, 2) ele cobriria o teste da função 1 |
+| 6 | `terminal_write_right_triangle(1, 10, 6, '%', ...)` | O exemplo do enunciado: linhas 10 a 15, de 1 a 6 colunas a partir da coluna 1, em branco no vermelho |
+| 4 | `terminal_write_border('#')` | Linhas 0 e 24 e colunas 0 e 79 |
+
+Resultado no QEMU (só os caracteres, sem as cores):
+
+```
+ 0 |################################################################################|
+ 1 |#Linha 1                                                                       #|
+ 2 |#Linha 2                      Texto na coluna 30, linha 2   ##########         #|
+ 3 |#                                                           ##########         #|
+ 4 |#Linha 4 (a linha 3 ficou vazia)                            ##########         #|
+ 5 |#                                                           ##########         #|
+ 6 |#                                                           ##########         #|
+ 7 |#                           Centralizado na linha 7                            #|
+ 8 |#                                                                              #|
+ 9 |#                                    Centro                                    #|
+10 |#%                                                                             #|
+11 |#%%                                                                            #|
+12 |#%%%                                    X                                      #|
+13 |#%%%%                                                                          #|
+14 |#%%%%%                                                                         #|
+15 |#%%%%%%                                                                        #|
+16 |#                                                                              #|
+17 |#                                                                              #|
+18 |#                                                                              #|
+19 |#                                                                              #|
+20 |#         Texto na coluna 10, linha 20                                         #|
+21 |#                                                                              #|
+22 |#                                                                              #|
+23 |#                                                                              #|
+24 |################################################################################|
+```
+
+A linha 0 do professor (`Oi teste` e `Em vermelho agora`) fica embaixo da borda de cima. O `X` da linha 12 continua visível.
+
+### O que as funções não verificam
+
+As funções fazem só o que o enunciado pede e não conferem se o desenho cabe na tela. Com coordenadas que cabem, como as dos testes, tudo funciona. Fora disso, o comportamento é este (testado no QEMU):
+
+- **Texto que passa da coluna 79** (funções 2 e 3): continua no começo da linha de baixo, porque a memória de vídeo é contínua e a posição depois de (79, y) é (0, y + 1).
+- **`\n` nas funções 2 e 3:** só a função 1 trata a quebra de linha. Nas outras, o `\n` aparece como o símbolo `◙`.
+- **Desenho que passa do fim da tela:** os caracteres são gravados na memória logo depois da linha 24. Não aparecem e, nos testes, não travaram o sistema, mas é uma escrita fora da tela.
+- **Texto com mais de 80 letras na função 3:** como `size_t` não tem sinal, `80 - strlen(text)` não fica negativo, e sim um número enorme. O texto acaba começando antes da linha pedida.
 
 ## Limitações conhecidas
 
@@ -495,6 +565,7 @@ O `main` limpa a tela, escreve `Oi teste`, troca a cor para vermelho, escreve `E
 - **Linha A20 não habilitada:** a etapa 008 entra no modo protegido sem habilitar a linha A20, que controla o acesso à memória acima de 1 MB. Por enquanto não faz diferença, porque todo o código e a pilha (`0x90000`) ficam abaixo de 1 MB. Isso vai importar quando o kernel precisar de memória acima desse limite.
 - **Espaço no boot sector:** dos 510 bytes disponíveis, a etapa 005 ocupa 219, a 007 ocupa 221, a 008 ocupa 223 e a 009 ocupa 461. A partir da etapa 009, o código novo vai para o kernel, que não tem esse limite.
 - **Tamanho do kernel:** o boot sector lê 17 setores (8704 bytes) para `0x1000`. Hoje o `kernel.bin` tem 8196 bytes. O tamanho não cresce aos poucos: o `ld` alinha as seções do binário em blocos de 4 KB, então o arquivo pode pular de uma vez para cerca de 12 KB. Se o kernel passar de 17 setores, o final dele não é carregado e o sistema trava sem mensagem de erro. Nesse caso, é preciso aumentar o `mov dh, 17` do `boot009.asm`.
+- **Funções de desenho sem verificação de limites:** as funções do trabalho não conferem se o desenho cabe na tela (ver [O que as funções não verificam](#o-que-as-funções-não-verificam)).
 - **Só testado em emulador:** as imagens foram testadas no QEMU, não em hardware real.
 - **Sem script de build:** cada etapa é montada à mão com o `nasm` e, na etapa 009, também com o `gcc` e o `ld`.
 
