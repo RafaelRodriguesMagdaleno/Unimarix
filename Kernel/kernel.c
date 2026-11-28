@@ -8,7 +8,7 @@
 	Feito por : 
 
 	Gabriel Fernando Pereira Anselmo, RA: 1990581
-
+	Luan Alexandre Mazzotti Girotto, RA: 2017668
 	Miguel da Silva Andrade, RA: 1999118
 	Nadine Schimidt, RA: 1999412
 	Rafael Rodrigues Magdaleno, RA: 2000649
