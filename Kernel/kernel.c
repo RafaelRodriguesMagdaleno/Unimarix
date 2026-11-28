@@ -198,6 +198,18 @@ void terminal_write_rectangle(size_t x, size_t y, size_t width, size_t height, c
 	}
 }
 
+// imprime um triângulo retângulo preenchido pelo caractere "character", com altura "height",
+// com a ponta de cima nas coordenadas x e y e o ângulo reto embaixo à esquerda.
+// a linha i do triângulo (de 0 a height - 1) tem i + 1 caracteres.
+// usa a cor especificada em "color" (criada com a função vga_entry_color).
+void terminal_write_right_triangle(size_t x, size_t y, size_t height, char character, uint8_t color)
+{
+	for (size_t linha = 0; linha < height; linha++) {
+		for (size_t coluna = 0; coluna <= linha; coluna++)
+			terminal_putentryat(character, color, x + coluna, y + linha);
+	}
+}
+
 void main() {
     
     //char* memoria_de_video = (char *)0xB8000;
@@ -227,6 +239,9 @@ void main() {
 
    // 5. terminal_write_rectangle()
    terminal_write_rectangle(60, 2, 10, 5, '#', vga_entry_color(VGA_COLOR_BLUE, VGA_COLOR_LIGHT_GREY));
+
+   // 6. terminal_write_right_triangle() (exemplo do enunciado)
+   terminal_write_right_triangle(1, 10, 6, '%', vga_entry_color(VGA_COLOR_WHITE, VGA_COLOR_RED));
 
    // 4. terminal_write_border()
    terminal_write_border('#');
